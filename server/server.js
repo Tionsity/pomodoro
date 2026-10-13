@@ -464,12 +464,53 @@ app.get("/api/projects", async (req, res) => {
 app.get("/api/milestones/:id", async (req, res) => {
   let { id } = req.params;
   if (req.session.userId) {
-    const milestone = await db
+    const currentMilestone = await db
       .collection("milestones")
       .findOne({ projectid: new ObjectId(id), reached: false });
-    return res.json(milestone);
+
+    const previousMilestones = await db
+      .collection("milestones")
+      .find({ projectid: new ObjectId(id), reached: true })
+      .toArray();
+    return res.json({ currentMilestone, previousMilestones });
   }
   return res.json();
+});
+
+app.post("/api/milestones", async (req, res) => {
+  let { projectId, newTitle } = req.body;
+  if (req.session.userId) {
+    const result = await db.collection("milestones").insertOne({
+      _id: new ObjectId(),
+      projectid: new ObjectId(projectId),
+      title: newTitle,
+      reached: false,
+    });
+    return res.json({ milestoneAdded: true });
+  }
+  return res.json({ milestoneAdded: false });
+});
+
+app.patch("/api/milestones", async (req, res) => {
+  let { newTitle, milestoneId, finished, pomodoros } = req.body;
+  let changedValue = {};
+  if (newTitle !== undefined) {
+    changedValue.title = newTitle;
+  }
+  if (finished) {
+    changedValue.reached = true;
+    changedValue.reachedAt = pomodoros;
+  }
+  if (req.session.userId) {
+    const result = await db.collection("milestones").updateOne(
+      { _id: new ObjectId(milestoneId) },
+      {
+        $set: changedValue,
+      },
+    );
+    return res.json({ milestoneUpdated: true });
+  }
+  return res.json({ milestoneUpdated: false });
 });
 
 app.post("/api/projects", async (req, res) => {

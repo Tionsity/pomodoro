@@ -58,13 +58,13 @@ export default function Timer() {
 
   const [longBreak, setLongBreak] = useState(false);
 
-  // const workTime = 1500000;
-  // const breakTime = 300000;
-  // const breakTimeLong = 900000;
+  const workTime = 1500000;
+  const breakTime = 300000;
+  const breakTimeLong = 900000;
 
-  const workTime = 3000;
-  const breakTime = 3000;
-  const breakTimeLong = 3000;
+  // const workTime = 3000;
+  // const breakTime = 3000;
+  // const breakTimeLong = 3000;
 
   const progressBars = 10;
   const progressTick = workTime / progressBars;

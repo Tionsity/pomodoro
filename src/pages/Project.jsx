@@ -19,9 +19,10 @@ export function Project() {
     <>
       <h1>{currentProject.name}</h1>
       <p>Description: {currentProject.description}</p>
-      {milestoneData?.title !== undefined && (
-        <p>Current milestone: {milestoneData.title}</p>
+      {milestoneData?.currentMilestone !== null && (
+        <p>Current milestone: {milestoneData?.currentMilestone.title}</p>
       )}
+      {milestoneData?.currentMilestone === null && <p>No current milestone</p>}
       <br />
       <Timer></Timer>
       <br />

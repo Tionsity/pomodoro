@@ -6,7 +6,7 @@ import Register from "./components/register.jsx";
 import Login from "./components/login.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import { Project } from "./pages/Project.jsx";
-import Journal from "./pages/Journal.jsx";
+import Milestone from "./pages/Milestone.jsx";
 import { NewProject } from "./pages/newProjext.jsx";
 import { TopBar } from "./components/topbar.jsx";
 import { Layout } from "./components/layout.jsx";
@@ -29,10 +29,10 @@ function App() {
           }
         />
         <Route
-          path="/journal"
+          path="/milestone/:id/:name"
           element={
             <>
-              <Journal></Journal>
+              <Milestone></Milestone>
             </>
           }
         />

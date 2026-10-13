@@ -25,8 +25,6 @@ export default function Dashboard() {
   let showProjectStart = {};
   let [showProject, setShowProject] = useState(showProjectStart);
 
-  console.log(loggedIn);
-
   let currentProjectChange;
 
   const projectList = projects.map((project) => {
@@ -54,9 +52,8 @@ export default function Dashboard() {
         </Link>
         <div className="projectButtons">
           <Link
-            className="journalLink"
-            to="/journal"
-            style={{ color: textColor }}>
+            style={{ color: textColor }}
+            to={`/milestone/${project._id}/${project.name.replaceAll(" ", "_")}`}>
             ✎
           </Link>
           <button
