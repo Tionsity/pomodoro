@@ -8,14 +8,13 @@ import playSound from "../helpers/playSound.js";
 import stopSound from "../helpers/playSound.js";
 import Dashboard from "../pages/Dashboard.jsx";
 
-const data = await update(null, "GET", "projects");
 // const settingsData = await update(null, "GET", "settings");
 
 let breakCounter = 0;
 
 let chosenSound;
 
-export default function Timer() {
+export default function Timer({ currentProject, onModeChange }) {
   const [settingsData, setSettingsData] = useState(null);
   async function reloadSettings() {
     setSettingsData(await update(null, "GET", "settings"));
@@ -30,8 +29,6 @@ export default function Timer() {
     one: chosenSound + "Pm",
     two: chosenSound + "Break",
   };
-  const { name, id } = useParams();
-  const currentProject = data.find((project) => project._id === id);
 
   async function makeUpdate(updateParam) {
     await update(updateParam, "PATCH", "projects");
@@ -47,6 +44,9 @@ export default function Timer() {
   let [statusText, setStatusText] = useState(startStatusText);
   let [text, setText] = useState(startText);
   const [mode, setMode] = useState("idle");
+  useEffect(() => {
+    onModeChange?.(mode);
+  }, [mode, onModeChange]);
   let [progressbar, setProgressbar] = useState(startProgressBar);
   let [testprogress, setTestprogress] = useState("");
 
@@ -99,7 +99,7 @@ export default function Timer() {
         if (Date.now() >= stop) {
           makeUpdate({
             currentProject: currentProject,
-            newCurrentNumberOfPomodoros: currentProject.completedPomodoros + 1,
+            newCurrentNumberOfPomodoros: pomodoroNumber + 1,
           });
           stopSound();
           playSound(soundToPlay.one, null);
@@ -170,8 +170,9 @@ export default function Timer() {
   }
 
   return (
-    <div>
-      <p>{statusText}</p>
+    <div className="timerBody">
+      <h3>{statusText}</h3>
+      <p>{progressbar}</p>
       <p>
         Completed Pomodoros: {pomodoroNumber} /{" "}
         {currentProject.numberOfPomodoros}
@@ -183,7 +184,6 @@ export default function Timer() {
         }}>
         {text}
       </button>
-      <p>{progressbar}</p>
     </div>
   );
 }

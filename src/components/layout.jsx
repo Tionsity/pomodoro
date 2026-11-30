@@ -5,7 +5,9 @@ export function Layout() {
   return (
     <>
       <TopBar />
-      <Outlet />
+      <main>
+        <Outlet />
+      </main>
     </>
   );
 }

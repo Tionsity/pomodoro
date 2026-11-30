@@ -6,18 +6,6 @@ export function useRegister(emailInput, usernameInput, password, codeInput) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    // const response = await fetch("http://localhost:3001/api/check-user", {
-    //   method: "POST",
-    //   headers: {
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: JSON.stringify({
-    // usernameInput,
-    // emailInput,
-    // password,
-    //   }),
-    // });
-    // const data = await response.json();
 
     const values = { usernameInput, emailInput, password, codeInput };
     const data = await update(values, "POST", "check-user");

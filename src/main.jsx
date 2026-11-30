@@ -5,7 +5,7 @@ import "./index.css";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 
-createRoot(document.getElementById("root")).render(
+createRoot(document.getElementsByClassName("wrapper")[0]).render(
   <StrictMode>
     <BrowserRouter basename="/pomodoro">
       <AuthProvider>

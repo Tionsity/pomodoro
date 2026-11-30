@@ -547,7 +547,7 @@ app.post("/api/projects", async (req, res) => {
         reached: false,
       });
     }
-    return res.json({ projectedAdded: true });
+    return res.json({ projectedAdded: true, projectId: result.insertedId });
   }
   return res.json({ projectedAdded: false });
 });

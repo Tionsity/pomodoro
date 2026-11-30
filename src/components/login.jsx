@@ -25,7 +25,6 @@ export function useLogin(
     if (data.noUser) {
       alert("Dat username does not exist!");
     } else if (data.loginSuccessful) {
-      alert("Ya in!");
       window.location.reload();
     } else {
       alert("Wrong Password!");

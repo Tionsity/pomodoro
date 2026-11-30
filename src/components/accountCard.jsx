@@ -16,6 +16,7 @@ function AccountCard() {
   const [emailInput, setEmail] = useState("");
   const [codeInput, setCodeInput] = useState("");
   const [stayLoggedIn, setStayLoggedIn] = useState(false);
+
   const login = useLogin(usernameInput, password, stayLoggedIn);
   const register = useRegister(emailInput, usernameInput, password, codeInput);
 
@@ -44,47 +45,61 @@ function AccountCard() {
     <div className="card">
       {register.inputStep !== "code" && (
         <div id="notCode">
-          <input
-            type="checkbox"
-            id="switch"
-            checked={accountMode === "register"}
-            onChange={(event) => {
-              if (event.target.checked) {
-                setAccountMode("register");
-              } else {
-                setAccountMode("login");
-              }
-            }}
-          />
-          <label className="switch" htmlFor="switch">
-            Toggle
-          </label>
+          <div className="accountModeSwitch">
+            <span className={accountMode === "login" ? "activeMode" : ""}>
+              Login
+            </span>
+
+            <input
+              type="checkbox"
+              id="switch"
+              aria-label="Switch between login and register"
+              checked={accountMode === "register"}
+              onChange={(event) => {
+                if (event.target.checked) {
+                  setAccountMode("register");
+                } else {
+                  setAccountMode("login");
+                }
+              }}
+            />
+
+            <label className="switch" htmlFor="switch"></label>
+
+            <span className={accountMode === "register" ? "activeMode" : ""}>
+              Register
+            </span>
+          </div>
+
           <form onSubmit={handleSubmit}>
-            <h3>{text}</h3>
             {accountMode === "register" && register.inputStep === "choose" && (
               <>
-                <label htmlFor="email">E-mail</label>
-                <input
-                  type="email"
-                  value={emailInput}
-                  onChange={(event) => setEmail(event.target.value)}></input>
-                <br />
+                <div className="loginInputLabel">
+                  <label htmlFor="email">E-mail</label>
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
               </>
             )}
-            <label htmlFor="username">Username</label>
-            <input
-              type="text"
-              value={usernameInput}
-              onChange={(event) => setUsername(event.target.value)}
-            />
-            <br />
-            <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <br />
+            <div className="loginInputLabel">
+              <label htmlFor="username">Username</label>
+              <input
+                type="text"
+                value={usernameInput}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+            </div>
+            <div className="loginInputLabel">
+              <label htmlFor="password">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
             {accountMode === "login" && (
               <div className="stayloggedincheckbox">
                 <p>Stay logged in</p>
@@ -96,24 +111,29 @@ function AccountCard() {
                 />
               </div>
             )}
-            <br />
-            <button type="submit">{buttonText}</button>
+            <div className="loginRegisterButton">
+              <button type="submit">{buttonText}</button>
+            </div>
           </form>
         </div>
       )}
+
       {accountMode === "register" && register.inputStep === "code" && (
         <>
-          <form onSubmit={register.handleSubmit}>
+          <form className="submitCodeRegister" onSubmit={register.handleSubmit}>
             <label>
-              Please enter the verification code that was sent to {emailInput}
+              Please enter the verification code that was sent to <br />{" "}
+              <span className="emailInputTextSpan">{emailInput}</span>
             </label>
             <br />
+
             <input
               type="text"
               placeholder="Code"
               value={codeInput}
               onChange={(event) => setCodeInput(event.target.value)}
             />
+
             <br />
             <button type="submit">Submit code</button>
           </form>

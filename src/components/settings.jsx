@@ -2,8 +2,8 @@ import { useContext, useState, useEffect, useRef } from "react";
 import { AuthContext } from "../context/AuthContext";
 import playSound from "../helpers/playSound.js";
 import { stopSound } from "../helpers/playSound.js";
-import { progressBar } from "../helpers/progressbar.js";
 import { update } from "../helpers/update.js";
+import { useNavigate } from "react-router-dom";
 
 function SmallSettingsCard({
   openSetting,
@@ -43,49 +43,52 @@ function SmallSettingsCard({
     return (
       <div className="smallSettingsCard">
         <h4>Which set of sounds would you prefer?</h4>
-        <button
-          className={
-            chosenSound === "ding"
-              ? "underlineableButton selected"
-              : "underlineableButton"
-          }
-          onClick={() => setchosenSound("ding")}>
-          Ding
-        </button>
-        <button
-          className={
-            chosenSound === "piano"
-              ? "underlineableButton selected"
-              : "underlineableButton"
-          }
-          onClick={() => setchosenSound("piano")}>
-          Piano
-        </button>
-        <button
-          className={
-            chosenSound === "sam"
-              ? "underlineableButton selected"
-              : "underlineableButton"
-          }
-          onClick={() => setchosenSound("sam")}>
-          MS Sam
-        </button>
-        <button
-          className={
-            chosenSound === "kino"
-              ? "underlineableButton selected"
-              : "underlineableButton"
-          }
-          onClick={() => setchosenSound("kino")}>
-          Absolute Kino
-        </button>
-        <br />
-        <button
-          ref={testButton}
-          className="testButton"
-          onClick={() => soundPlaying()}>
-          {testButtonText}
-        </button>
+        <div className="soundcChoises">
+          <button
+            className={
+              chosenSound === "ding"
+                ? "underlineableButton selected"
+                : "underlineableButton"
+            }
+            onClick={() => setchosenSound("ding")}>
+            Ding
+          </button>
+          <button
+            className={
+              chosenSound === "piano"
+                ? "underlineableButton selected"
+                : "underlineableButton"
+            }
+            onClick={() => setchosenSound("piano")}>
+            Piano
+          </button>
+          <button
+            className={
+              chosenSound === "sam"
+                ? "underlineableButton selected"
+                : "underlineableButton"
+            }
+            onClick={() => setchosenSound("sam")}>
+            MS Sam
+          </button>
+          <button
+            className={
+              chosenSound === "kino"
+                ? "underlineableButton selected"
+                : "underlineableButton"
+            }
+            onClick={() => setchosenSound("kino")}>
+            Absolute Kino
+          </button>
+        </div>
+        <div className="testButtonArea">
+          <button
+            ref={testButton}
+            className="testButton"
+            onClick={() => soundPlaying()}>
+            {testButtonText}
+          </button>
+        </div>
       </div>
     );
   }
@@ -93,17 +96,19 @@ function SmallSettingsCard({
   if (openSetting === "break") {
     return (
       <div className="smallSettingsCard">
-        <h4>Include a long break or nah?</h4>
-        <p>(This option gives you a break of 15 minutes every 4 Pomodoros)</p>
+        <div className="breakChoiseText">
+          <h4>Include a long break or nah?</h4>
+          <p>(This option gives you a break of 15 minutes every 4 Pomodoros)</p>
+        </div>
         <div className="breakChoise">
-          <p>Yes</p>
+          <p className="yes">Yes</p>
           <input
             className="breakBox"
             type="checkbox"
             checked={breakLong}
             onChange={(event) => setBreakLong(event.target.checked)}
           />
-          <p>No</p>
+          <p className="no">No</p>
         </div>
       </div>
     );
@@ -116,10 +121,12 @@ function SmallSettingsCard({
   } else {
     passwordTextStartChoise = `change your ${openSetting}`;
   }
-  const passwordTextStart = `In order to ${passwordTextStartChoise}, you must first enter your current password`;
+  const passwordTextStart = `In order to ${passwordTextStartChoise}, you must first enter your current password
+  `;
   const [passwordText, setpasswordText] = useState(passwordTextStart);
   const [inputStep, setInputStep] = useState("password");
   const [passwordTextColor, setPasswordTextColor] = useState("black");
+  const [shakeCount, setShakeCount] = useState(0);
   const [code, setCode] = useState("");
   const [newValue, setNewValue] = useState("");
 
@@ -199,6 +206,7 @@ function SmallSettingsCard({
     } else if (!correct) {
       setpasswordText(`Wrong ${inputStep}!`);
       setPasswordTextColor("red");
+      setShakeCount((prev) => prev + 1);
     } else {
       setTimerMessage(true);
       setpasswordText(
@@ -355,14 +363,14 @@ function SmallSettingsCard({
 
   return (
     <div className="smallSettingsCard">
-      <h4> {smallSettingsTitle} </h4>
-      <p className="passwordText" style={{ color: passwordTextColor }}>
+      <p
+        key={shakeCount}
+        className={`passwordText ${passwordTextColor === "red" ? "error" : ""}`}>
         {passwordText}
         {inputStep === "code" &&
           timerMessage &&
           !codeExpiredIndicator &&
-          `
-        The code expires in ${expiredCodeTime} minute`}
+          `The code expires in ${expiredCodeTime} minute`}
         {inputStep === "code" &&
           timerMessage &&
           expiredCodeTime > 1 &&
@@ -373,33 +381,39 @@ function SmallSettingsCard({
           !codeExpiredIndicator &&
           "."}
       </p>
-      {inputStep !== "delete" &&
-        inputStep !== "accountDeleted" &&
-        !hideInput && (
-          <input
-            className="passwordCheckInput"
-            type={inputTypes[inputStep]}
-            placeholder={placeholders[inputStep]}
-            value={values[inputStep]}
-            onChange={(event) => setters[inputStep](event.target.value)}
-          />
+
+      <form
+        className="inputAndButton"
+        onSubmit={(event) => {
+          event.preventDefault();
+          theUpdater(values[inputStep]);
+        }}>
+        {inputStep !== "delete" &&
+          inputStep !== "accountDeleted" &&
+          !hideInput && (
+            <input
+              className="passwordCheckInput"
+              type={inputTypes[inputStep]}
+              placeholder={placeholders[inputStep]}
+              value={values[inputStep]}
+              onChange={(event) => setters[inputStep](event.target.value)}
+            />
+          )}
+
+        {buttonUpdate !== true && (
+          <button className="passwordCheckButton" type="submit">
+            {submitButtonText}
+          </button>
         )}
-      {buttonUpdate !== true && (
-        <button
-          onClick={async (event) => {
-            theUpdater(values[inputStep]);
-          }}>
-          {submitButtonText}
-        </button>
-      )}
+      </form>
+
       {buttonUpdate && <button onClick={() => location.reload()}>Ok!</button>}
     </div>
   );
-
-  return null;
 }
 
 function SettingsCard() {
+  const navigate = useNavigate();
   const [chosenSound, setchosenSound] = useState("");
   const [breakLong, setBreakLong] = useState(false);
   const [oldPassword, setOldPassword] = useState("");
@@ -475,99 +489,108 @@ function SettingsCard() {
   if (accountSettingsOpen === true) {
     settingsCard = (
       <>
-        <h2>Dis be da account settings</h2>
-        <br />
         <button
+          className="settingsBack"
           onClick={() => {
-            clickChecker("username");
+            setaccountSettingsOpen(false);
+            setOpenSetting(null);
+            setOldPassword("");
+            update({ cancelAuth: true }, "PATCH", "user");
           }}>
+          ← Back
+        </button>
+
+        <h2>Account settings</h2>
+
+        <button onClick={() => clickChecker("username")}>
           Change username
         </button>
+
         {openSetting === "username" && (
           <SmallSettingsCard {...accountSettingsProps} />
         )}
-        <br />
-        <button
-          onClick={() => {
-            clickChecker("email");
-          }}>
-          Change email
-        </button>
+
+        <button onClick={() => clickChecker("email")}>Change email</button>
+
         {openSetting === "email" && (
           <SmallSettingsCard {...accountSettingsProps} />
         )}
-        <br />
-        <button
-          onClick={() => {
-            clickChecker("password");
-          }}>
+
+        <button onClick={() => clickChecker("password")}>
           Change password
         </button>
+
         {openSetting === "password" && (
           <SmallSettingsCard {...accountSettingsProps} />
         )}
-        <br />
-        <br />
-        <br />
-        <br />
+
         <button
           className="accountDelete"
-          onClick={() => {
-            clickChecker("delete");
-          }}>
+          onClick={() => clickChecker("delete")}>
           Delete account
         </button>
+
         {openSetting === "delete" && (
           <SmallSettingsCard {...accountSettingsProps} />
         )}
-        <br />
-        {openSetting === "sound" ||
-          (openSetting === "break" && (
-            <>
-              <button
-                onClick={(event) => {
-                  setaccountSettingsOpen(false);
-                  submitSettings(event);
-                  setOpenSetting(null);
-                }}>
-                Save changes
-              </button>
-              <button
-                onClick={() => {
-                  setOpenSetting(null);
-                  setaccountSettingsOpen(false);
-                }}>
-                Discard changes
-              </button>
-            </>
-          ))}
       </>
     );
   } else if (pomodoroSettingsOpen === true) {
     settingsCard = (
       <>
-        <h2>Dis be da pomodoro settings</h2>
-        <br />
-        <button onClick={() => setOpenSetting("sound")}>Which sound </button>
+        <button
+          className="settingsBack"
+          onClick={() => {
+            setOpenSetting(null);
+            setpomodoroSettingsOpen(false);
+          }}>
+          ← Back
+        </button>
+
+        <h2>Pomodoro settings</h2>
+
+        <button
+          className="expandableSetting"
+          aria-expanded={openSetting === "sound"}
+          onClick={() =>
+            setOpenSetting(openSetting === "sound" ? null : "sound")
+          }>
+          Sound settings
+          <span>{openSetting === "sound" ? "⌃" : "⌄"}</span>
+        </button>
+
         {openSetting === "sound" && (
           <SmallSettingsCard
+            key="sound"
             openSetting={openSetting}
             chosenSound={chosenSound}
             setchosenSound={setchosenSound}
           />
         )}
-        <br />
-        <button onClick={() => setOpenSetting("break")}>Break settings</button>
+
+        <button
+          className="expandableSetting"
+          aria-expanded={openSetting === "break"}
+          onClick={() =>
+            setOpenSetting(openSetting === "break" ? null : "break")
+          }>
+          Break settings
+          <span>{openSetting === "break" ? "⌃" : "⌄"}</span>
+        </button>
+
         {openSetting === "break" && (
           <SmallSettingsCard
+            key="break"
             openSetting={openSetting}
             breakLong={breakLong}
             setBreakLong={setBreakLong}
           />
         )}
-        <br />
-        <br />
+
+        <div className="settingsDivider"></div>
+
         <button
+          className="saveSettings"
           onClick={(event) => {
             submitSettings(event);
             setOpenSetting(null);
@@ -575,7 +598,9 @@ function SettingsCard() {
           }}>
           Save changes
         </button>
+
         <button
+          className="discardSettings"
           onClick={() => {
             setOpenSetting(null);
             setchosenSound(settings.chosenSound);
@@ -589,28 +614,27 @@ function SettingsCard() {
   } else {
     settingsCard = (
       <>
-        <h2>Dis be da settings </h2>
-        <br />
-        <form>
-          <button onClick={(event) => setaccountSettingsOpen(true)}>
-            Account settings
-          </button>
-          <br />
-          <button onClick={(event) => setpomodoroSettingsOpen(true)}>
-            Pomodoro settings
-          </button>
-          <br />
-          <br />
-          <br />
-          <button onClick={handleLogout}>
-            <strong>Log out</strong>
-          </button>
-        </form>
+        <button onClick={() => setaccountSettingsOpen(true)}>
+          Account settings
+        </button>
+
+        <button onClick={() => setpomodoroSettingsOpen(true)}>
+          Pomodoro settings
+        </button>
+
+        <button
+          className="logoutButton"
+          onClick={async () => {
+            await handleLogout();
+            navigate("/", { replace: true });
+          }}>
+          Log out
+        </button>
       </>
     );
   }
 
-  return <div className="card">{settingsCard}</div>;
+  return <div className="settingsDropdown">{settingsCard}</div>;
 }
 
 export default SettingsCard;

@@ -20,70 +20,81 @@ export function DashboardSettingsCard(project) {
     <div className="dashboardSettingsCard">
       {deleteStep === "ask" && (
         <form action="">
-          <label htmlFor="">Title</label>
-          <input
-            type="text"
-            value={changedName}
-            onChange={(event) => setChangedName(event.target.value)}
-          />
-          <label htmlFor="">Description</label>
-          <input
-            type="text"
-            value={changedDescription}
-            onChange={(event) => setChangedDescription(event.target.value)}
-          />
-          <br />
-          <label htmlFor="">Color</label>
-          {colorPalette(setChangedColor)}
-          <br />
-          <label htmlFor="">Number of Pomodoros</label>
-          <input
-            type="number"
-            value={changedNumberofPomodoros}
-            onChange={(event) =>
-              setChangedNumberofPomodoros(event.target.value)
-            }
-          />
-          <button
-            type="button"
-            onClick={async () => {
-              changedValues = {
-                newTitle: changedName,
-                newDescription: changedDescription,
-                newColor: changedColor,
-                NewNumberOfPomodoros: changedNumberofPomodoros,
-                currentProject: project,
-              };
-              await update(changedValues, "PATCH", "projects");
-              location.reload();
-            }}>
-            Submit
-          </button>
-          <br />
-
-          <button
-            className="projectDelete"
-            onClick={() => {
-              setDeleteStep("confirm");
-            }}>
-            Delete Project
-          </button>
+          <div className="labelAndInput">
+            <label htmlFor="">Title</label>
+            <input
+              type="text"
+              value={changedName}
+              onChange={(event) => setChangedName(event.target.value)}
+            />
+          </div>
+          <div className="labelAndInput">
+            <label htmlFor="">Description</label>
+            <input
+              type="text"
+              value={changedDescription}
+              onChange={(event) => setChangedDescription(event.target.value)}
+            />
+          </div>{" "}
+          <div className="labelAndInput">
+            <label htmlFor="">Color</label>
+            {colorPalette(setChangedColor)}
+          </div>
+          <div className="labelAndInput">
+            <label htmlFor="">Number of Pomodoros</label>
+            <input
+              type="number"
+              value={changedNumberofPomodoros}
+              onChange={(event) =>
+                setChangedNumberofPomodoros(event.target.value)
+              }
+            />
+          </div>
+          <div className="dashboardSettingsButtons">
+            <button
+              type="submit"
+              onClick={async () => {
+                changedValues = {
+                  newTitle: changedName,
+                  newDescription: changedDescription,
+                  newColor: changedColor,
+                  NewNumberOfPomodoros: changedNumberofPomodoros,
+                  currentProject: project,
+                };
+                await update(changedValues, "PATCH", "projects");
+                location.reload();
+              }}>
+              Submit
+            </button>
+            <button
+              type="button"
+              className="projectDelete"
+              onClick={() => {
+                setDeleteStep("confirm");
+              }}>
+              Delete Project
+            </button>
+          </div>
         </form>
       )}
       {deleteStep === "confirm" && (
         <>
-          <h2>You sure about that?</h2>
-          <button
-            className="projectDelete"
-            onClick={async () => {
-              changedValues = {
-                currentProject: project,
-              };
-              await update(changedValues, "DELETE", "projects");
-              location.reload();
-            }}>
-            Yes
-          </button>
+          <div className="areYouSure">
+            <h2>You sure about that?</h2>
+            <div className="areYouSureButton">
+              <button
+                className="projectDelete"
+                onClick={async () => {
+                  changedValues = {
+                    currentProject: project,
+                  };
+                  await update(changedValues, "DELETE", "projects");
+                  location.reload();
+                }}>
+                Yes
+              </button>
+            </div>
+          </div>
         </>
       )}
     </div>
