@@ -37,15 +37,17 @@ export function Project() {
       <div
         className="projectBody"
         style={{ "--project-color": currentProject.color }}>
-        {" "}
         <h1>{currentProject.name}</h1>
+
         <div className={`projectMain ${timerMode !== "idle" ? "active" : ""}`}>
           <div className="projectDescriptionAndMilestone projectCard">
             <div className="projectDescription">
               <h3>Description</h3>
               <p>{currentProject.description}</p>
             </div>
+
             <div className="descriptionMilestoneDivider"></div>
+
             <div className="projectMilestone">
               {milestoneData?.currentMilestone && (
                 <>
@@ -53,19 +55,25 @@ export function Project() {
                   <p>{milestoneData.currentMilestone.title}</p>
                 </>
               )}
+
               {milestoneData?.currentMilestone === null && (
                 <p>No current milestone</p>
               )}
             </div>
           </div>
+
           <div className="windowPic">
-            <img
-              className="tomatoWindow"
-              src={tomatoImage}
-              alt="A hand drawn picture of a tomato plant in a pot on a window sill"
-            />
-            <WindowBackground active={timerMode !== "idle"} />
+            <div className="windowScene">
+              <img
+                className="tomatoWindow"
+                src={tomatoImage}
+                alt="A hand drawn picture of a tomato plant in a pot on a window sill"
+              />
+
+              <WindowBackground active={timerMode !== "idle"} />
+            </div>
           </div>
+
           <div className="projectTimer projectCard">
             <Timer
               key={id}
@@ -74,6 +82,7 @@ export function Project() {
             />
           </div>
         </div>
+
         <div className="projectLink">
           <Link className="getBackLink" to="/">
             ← Get back

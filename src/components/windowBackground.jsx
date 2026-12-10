@@ -22,7 +22,7 @@ function getRandomCar() {
   };
 }
 
-const maxTime = 30 * 1000;
+const maxTime = 20 * 1000;
 const minTime = 5 * 1000;
 
 function timeToNextCar() {
@@ -53,6 +53,7 @@ export default function WindowBackground({ active }) {
         <img src={clouds} alt="" />
         <img src={clouds} alt="" />
       </div>
+
       {car && active && (
         <img
           src={car.randomCar}

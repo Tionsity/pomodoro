@@ -8,8 +8,6 @@ import playSound from "../helpers/playSound.js";
 import stopSound from "../helpers/playSound.js";
 import Dashboard from "../pages/Dashboard.jsx";
 
-// const settingsData = await update(null, "GET", "settings");
-
 let breakCounter = 0;
 
 let chosenSound;
@@ -172,10 +170,12 @@ export default function Timer({ currentProject, onModeChange }) {
   return (
     <div className="timerBody">
       <h3>{statusText}</h3>
-      <p>{progressbar}</p>
+      <p className="timerProgress">{progressbar}</p>
       <p>
-        Completed Pomodoros: {pomodoroNumber} /{" "}
-        {currentProject.numberOfPomodoros}
+        Completed Pomodoros:{" "}
+        <span className="pomodorosOfPomodoros">
+          {pomodoroNumber} / {currentProject.numberOfPomodoros}
+        </span>
       </p>
       <button
         onClick={async () => {

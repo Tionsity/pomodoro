@@ -17,30 +17,3 @@ export async function update(updates, method, api) {
   const data = await response.json();
   return data;
 }
-
-/*
-Skickas från frontend:
-newUsername
-newPassword
-newEmail
-oldPassword
-emailCodeInput
-codeEntered
-
-Skickas från server:
-loggedIn
-incorrectPassword
-sessionError
-expired
-maxAttempts
-incorrectCode
-attempts
-wrongCharacters
-currentUsername
-usernameExists
-currentEmail
-emailExists
-userUpdates
-codeSent
-emailError
-*/

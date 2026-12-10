@@ -11,6 +11,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [closingSettings, setClosingSettings] = useState(false);
   const [projectPage, setProjectPage] = useState(0);
+  const [projectsPerPage, setProjectsPerPage] = useState(
+    window.innerWidth <= 900 ? 2 : 3,
+  );
   const [projects, setProjects] = useState([]);
   const { loggedIn } = useContext(AuthContext);
   let mainArea;
@@ -24,6 +27,22 @@ export default function Dashboard() {
     showProjects();
   }, []);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 900px)");
+
+    function handleResize() {
+      setProjectsPerPage(mediaQuery.matches ? 2 : 3);
+      setProjectPage(0);
+      setSettings(false);
+    }
+
+    mediaQuery.addEventListener("change", handleResize);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleResize);
+    };
+  }, []);
+
   let settingsStart = false;
   let [settings, setSettings] = useState(settingsStart);
 
@@ -33,7 +52,7 @@ export default function Dashboard() {
   let currentProjectChange;
 
   const projectList = projects
-    .slice(projectPage * 3, projectPage * 3 + 3)
+    .slice(projectPage * projectsPerPage, (projectPage + 1) * projectsPerPage)
     .map((project) => {
       const total = Number(project.numberOfPomodoros);
       const completed = Number(project.completedPomodoros ?? 0);
@@ -133,7 +152,9 @@ export default function Dashboard() {
             className="projectArrow"
             style={{
               visibility:
-                (projectPage + 1) * 3 < projects.length ? "visible" : "hidden",
+                (projectPage + 1) * projectsPerPage < projects.length
+                  ? "visible"
+                  : "hidden",
             }}
             onClick={() => setProjectPage((prev) => prev + 1)}
             disabled={settings}>

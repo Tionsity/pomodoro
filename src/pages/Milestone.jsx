@@ -16,6 +16,11 @@ export default function Milestone() {
 
   const milestoneListRef = useRef(null);
   const [showScrollArrow, setShowScrollArrow] = useState(false);
+  const [compactMilestones, setCompactMilestones] = useState(
+    window.matchMedia("(max-width: 900px)").matches,
+  );
+
+  const [milestonePage, setMilestonePage] = useState(0);
 
   function checkOverflow() {
     const list = milestoneListRef.current;
@@ -42,7 +47,22 @@ export default function Milestone() {
     observer.observe(list);
 
     return () => observer.disconnect();
-  }, [milestoneData]);
+  }, [milestoneData, compactMilestones]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 900px)");
+
+    function handleResize() {
+      setCompactMilestones(mediaQuery.matches);
+      setMilestonePage(0);
+    }
+
+    mediaQuery.addEventListener("change", handleResize);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleResize);
+    };
+  }, []);
 
   async function getId() {
     setMilestoneData(await update(null, "GET", `milestones/${id}`));
@@ -69,54 +89,110 @@ export default function Milestone() {
   const numberPomodorosSinceLast =
     currentProject.completedPomodoros - lastMilestonePomodoro;
 
+  const sortedMilestones =
+    milestoneData?.previousMilestones.toSorted(
+      (a, b) => b.reachedAt - a.reachedAt || b._id.localeCompare(a._id),
+    ) ?? [];
+
+  const displayedMilestone = sortedMilestones[milestonePage];
+
   let previousMilestonesList = (
     <div className="card cardDarker previousMilestones one">
       <h2>
-        {milestoneData?.previousMilestones.length > 0
+        {sortedMilestones.length > 0
           ? "Your previous milestones"
           : "Your great achievements will be displayed here!"}
       </h2>
 
       <div className="milestoneBoxAndPic">
-        <ul ref={milestoneListRef} onScroll={checkOverflow}>
-          {milestoneData?.previousMilestones
-            .toSorted(
-              (a, b) => b.reachedAt - a.reachedAt || b._id.localeCompare(a._id),
-            )
-            .map((milestone) => (
-              <li key={milestone._id} id="milestoneItem">
-                <div className="milestonesListBody">
-                  <span>{milestone.title}</span>
-                  <span>reached at pomodoro number {milestone.reachedAt}</span>
-                </div>
-              </li>
-            ))}
-        </ul>
+        {compactMilestones ? (
+          <div className="milestoneCarousel">
+            {displayedMilestone && (
+              <>
+                <div className="singleMilestone">
+                  <p>{displayedMilestone.title}</p>
 
-        <div className="milestoneScrollArrowArea">
-          <button
-            type="button"
-            className="milestoneScrollArrow"
-            aria-label="Scroll down to more milestones"
-            style={{
-              visibility: showScrollArrow ? "visible" : "hidden",
-            }}
-            onClick={() => {
-              milestoneListRef.current?.scrollBy({
-                top: 80,
-                behavior: "smooth",
-              });
-            }}>
-            ⌄
-          </button>
-        </div>
+                  <div className="singleMilestoneDivider"></div>
+
+                  <p>
+                    Reached at pomodoro number {displayedMilestone.reachedAt}
+                  </p>
+                </div>
+
+                <div className="milestoneNavigation">
+                  <button
+                    type="button"
+                    aria-label="Previous milestone"
+                    style={{
+                      visibility: milestonePage > 0 ? "visible" : "hidden",
+                    }}
+                    onClick={() => setMilestonePage((prev) => prev - 1)}>
+                    ←
+                  </button>
+
+                  <span>
+                    {milestonePage + 1} / {sortedMilestones.length}
+                  </span>
+
+                  <button
+                    type="button"
+                    aria-label="Next milestone"
+                    style={{
+                      visibility:
+                        milestonePage < sortedMilestones.length - 1
+                          ? "visible"
+                          : "hidden",
+                    }}
+                    onClick={() => setMilestonePage((prev) => prev + 1)}>
+                    →
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul ref={milestoneListRef} onScroll={checkOverflow}>
+              {sortedMilestones.map((milestone) => (
+                <li key={milestone._id} id="milestoneItem">
+                  <div className="milestonesListBody">
+                    <span>{milestone.title}</span>
+                    <span>
+                      reached at pomodoro number {milestone.reachedAt}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="milestoneScrollArrowArea">
+              <button
+                type="button"
+                className="milestoneScrollArrow"
+                aria-label="Scroll down to more milestones"
+                style={{
+                  visibility: showScrollArrow ? "visible" : "hidden",
+                }}
+                onClick={() => {
+                  milestoneListRef.current?.scrollBy({
+                    top: 80,
+                    behavior: "smooth",
+                  });
+                }}>
+                ⌄
+              </button>
+            </div>
+          </>
+        )}
+
         <div className="milestonePicture">
           <div className="milestoneStone">
             <img src={MilestoneImg} alt="A hand drawn picture of a milestone" />
             <span>{numberPomodorosSinceLast}</span>
           </div>
+
           <p>
-            {milestoneData?.previousMilestones.length > 0
+            {sortedMilestones.length > 0
               ? "Pomodoros since last milestone"
               : "Pomodoros since project start"}
           </p>

@@ -5,6 +5,7 @@ import useLogin from "./login.jsx";
 
 function AccountCard() {
   const [registerInputStup, setRegisterInputste] = useState("chooseValues");
+  const [showEmailInfo, setShowEmailInfo] = useState(false);
 
   let h3Text = "";
   let button = "";
@@ -75,7 +76,23 @@ function AccountCard() {
             {accountMode === "register" && register.inputStep === "choose" && (
               <>
                 <div className="loginInputLabel">
-                  <label htmlFor="email">E-mail</label>
+                  <div className="emailLabel">
+                    <label htmlFor="email">E-mail</label>
+                    <button
+                      type="button"
+                      className="questionMark"
+                      onClick={() => setShowEmailInfo((prev) => !prev)}
+                      aria-expanded={showEmailInfo}
+                      aria-label="Information about email usage">
+                      ?
+                    </button>
+                    {showEmailInfo && (
+                      <div className="emailInfoCard">
+                        We only use your email address to send one-time
+                        verification codes.
+                      </div>
+                    )}
+                  </div>
                   <input
                     type="email"
                     value={emailInput}
