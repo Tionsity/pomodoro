@@ -3,11 +3,11 @@ import { useState, useEffect, useRef } from "react";
 import { update } from "../helpers/update";
 import MilestoneImg from "../assets/milestone.svg";
 
-const data = await update(null, "GET", "projects");
-
 export default function Milestone() {
   const { name, id } = useParams();
-  const currentProject = data.find((project) => project._id === id);
+  const [currentProject, setCurrentProject] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   let [milestoneData, setMilestoneData] = useState();
   let [newMilestone, setNewMilestone] = useState("");
@@ -64,13 +64,45 @@ export default function Milestone() {
     };
   }, []);
 
-  async function getId() {
-    setMilestoneData(await update(null, "GET", `milestones/${id}`));
-  }
-
   useEffect(() => {
-    getId();
-  }, []);
+    let cancelled = false;
+
+    async function getProjectData() {
+      setLoading(true);
+      setLoadError(false);
+      setCurrentProject(null);
+      setMilestoneData(undefined);
+
+      try {
+        const [projects, milestones] = await Promise.all([
+          update(null, "GET", "projects"),
+          update(null, "GET", `milestones/${id}`),
+        ]);
+
+        if (!cancelled) {
+          setCurrentProject(
+            projects.find((project) => project._id === id) ?? null,
+          );
+          setMilestoneData(milestones);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error(error);
+          setLoadError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    getProjectData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   async function postMilestone(postMilestone) {
     const milestonePosting = await update(postMilestone, "POST", "milestones");
@@ -81,6 +113,17 @@ export default function Milestone() {
     await update(updatedMilestone, "PATCH", "milestones");
   }
 
+  if (loading) {
+    return <p>Loading milestones...</p>;
+  }
+
+  if (loadError) {
+    return <p>Something went wrong...</p>;
+  }
+
+  if (!currentProject) {
+    return <p>Project not found.</p>;
+  }
   const lastMilestonePomodoro =
     milestoneData?.previousMilestones.toSorted(
       (a, b) => b.reachedAt - a.reachedAt,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { update } from "../helpers/update.js";
 
 export function useLogin(
   usernameInput,
@@ -8,28 +8,26 @@ export function useLogin(
 ) {
   async function handleSubmit(event) {
     event.preventDefault();
-    const response = await fetch("http://localhost:3001/api/login", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+
+    const data = await update(
+      {
         usernameInput,
         password,
         stayLoggedIn,
-      }),
-    });
-    const data = await response.json();
+      },
+      "POST",
+      "login",
+    );
 
     if (data.noUser) {
-      alert("Dat username does not exist!");
+      alert("That username does not exist!");
     } else if (data.loginSuccessful) {
       window.location.reload();
     } else {
       alert("Wrong Password!");
     }
   }
+
   return { handleSubmit };
 }
 

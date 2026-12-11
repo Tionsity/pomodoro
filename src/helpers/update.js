@@ -1,11 +1,11 @@
 export async function update(updates, method, api) {
   let bodySend;
 
-  if (method !== "GET") {
+  if (method !== "GET" && updates != null) {
     bodySend = JSON.stringify(updates);
   }
 
-  const response = await fetch(`http://localhost:3001/api/${api}`, {
+  const response = await fetch(`${import.meta.env.BASE_URL}api/${api}`, {
     method: method,
     credentials: "include",
     headers: {

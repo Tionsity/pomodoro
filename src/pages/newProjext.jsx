@@ -31,7 +31,7 @@ export function NewProject() {
     chosenNumberOfPomodorosStart,
   );
   let [chosenMilestone, setChosenMilestone] = useState(null);
-  let [noMilestone, setNoMilestone] = useState(null);
+  let [noMilestone, setNoMilestone] = useState(false);
 
   let card = (
     <div className="newProjectCard">
@@ -145,6 +145,7 @@ export function NewProject() {
               if (inputStep === "milestone") {
                 if (userInput !== "") {
                   setChosenMilestone(userInput);
+                  setNoMilestone(false);
                 } else {
                   setChosenMilestone("No milestone added");
                   setNoMilestone(true);
@@ -157,7 +158,6 @@ export function NewProject() {
               }
 
               if (inputStep === "review") {
-                setInputStep("done");
                 const data = await update(
                   {
                     chosenTitle,
@@ -173,6 +173,7 @@ export function NewProject() {
 
                 if (data.projectedAdded) {
                   setCreatedProjectId(data.projectId);
+                  setInputStep("done");
                   SetTitle("Your project was added!");
                 } else {
                   SetTitle("Something went wrong...");

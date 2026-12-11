@@ -1187,8 +1187,7 @@ input.breakBox {
   position: absolute;
   width: 15px;
   height: 15px;
-  top: 50%;
-  translate: 0 -50%;
+  top: 8%;
   left: 2.25px;
   transform: translateX(16px);
   background-color: var(--background);
@@ -1439,8 +1438,20 @@ body:has(#milestoneBody) .topbar {
 #milestoneFinished {
   text-align: center;
   width: 300px;
-  height: 300px;
+  max-width: 90%;
+  height: auto;
+  min-height: 0;
   margin: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+#milestoneFinished button {
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
 }
 
 #milestoneFinished p {

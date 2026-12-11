@@ -1,33 +1,30 @@
 import { createContext, useState, useEffect } from "react";
+import { update } from "../helpers/update.js";
 
 export const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [loggedIn, setLoggedIn] = useState(null);
   const [username, setUsername] = useState("");
-  const [userId, setUserId] = useState("");
 
   useEffect(() => {
     async function checkLogin() {
-      const response = await fetch("http://localhost:3001/api/me", {
-        credentials: "include",
-      });
-
-      const data = await response.json();
+      const data = await update(null, "GET", "me");
 
       setLoggedIn(data.loggedIn);
-      setUsername(data.user);
+      setUsername(data.user || "");
     }
 
     checkLogin();
   }, []);
 
   async function handleLogout() {
-    const response = await fetch("http://localhost:3001/api/logout", {
-      method: "POST",
-      credentials: "include",
-    });
-    setLoggedIn(false);
+    const data = await update(null, "POST", "logout");
+
+    if (data.loggedIn === false) {
+      setLoggedIn(false);
+      setUsername("");
+    }
   }
 
   return (

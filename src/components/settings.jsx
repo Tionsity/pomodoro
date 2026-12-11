@@ -121,8 +121,10 @@ function SmallSettingsCard({
   } else {
     passwordTextStartChoise = `change your ${openSetting}`;
   }
+
   const passwordTextStart = `In order to ${passwordTextStartChoise}, you must first enter your current password
   `;
+
   const [passwordText, setpasswordText] = useState(passwordTextStart);
   const [inputStep, setInputStep] = useState("password");
   const [passwordTextColor, setPasswordTextColor] = useState("black");
@@ -145,20 +147,29 @@ function SmallSettingsCard({
     password: oldPassword,
     code: code,
     newValue: newValue,
+    newEmailCode: code,
   };
 
   const setters = {
     password: setOldPassword,
     code: setCode,
     newValue: setNewValue,
+    newEmailCode: setCode,
   };
 
   const inputTypes = {
     password: "password",
     code: "text",
+    newValue: openSetting === "password" ? "password" : "text",
+    newEmailCode: "text",
   };
 
-  const placeholders = { password: "Password", code: "Code" };
+  const placeholders = {
+    password: "Password",
+    code: "Code",
+    newValue: `New ${openSetting}`,
+    newEmailCode: "Verification code",
+  };
 
   let send = values.password;
   if (inputStep === "code") {
@@ -172,69 +183,18 @@ function SmallSettingsCard({
   let [buttonUpdate, setButtonUpdate] = useState(false);
 
   const [timerMessage, setTimerMessage] = useState(false);
-  const [checkExpiery, setCheckExpiery] = useState(false);
 
   const [expiredCodeTime, setExpiredCodeTime] = useState(10);
-  useEffect(() => {
-    console.log("expiredCodeTime CHANGED:", expiredCodeTime);
-  }, [expiredCodeTime]);
-  async function message(correct, input, data) {
-    const userData = await update(null, "GET", "me");
-    const userEmail = userData.email;
-    let userEmailDotNumber = userEmail.indexOf(".");
-    let userEmailLastCharactersNumber =
-      userEmail.length - userEmailDotNumber - 1;
-    let userEmailMasked =
-      userEmail[0] +
-      "*".repeat(5) +
-      "@" +
-      "*".repeat(5) +
-      "." +
-      userEmail.slice(-userEmailLastCharactersNumber);
 
-    setExpiredCodeTime(
-      Math.floor((data.expiresAt - Date.now()) / 1000 / 60) + 1,
-    );
-    const timeleft = setInterval(() => {
-      setExpiredCodeTime((time) => time - 1);
+  useEffect(() => {
+    if (!timerMessage) return;
+
+    const timer = setInterval(() => {
+      setExpiredCodeTime((previous) => Math.max(0, previous - 1));
     }, 60000);
-    const timeLeft = Math.floor((data.expiresAt - Date.now()) / 1000 / 60) + 1;
-    setExpiredCodeTime(timeLeft);
-    setPasswordTextColor("black");
-    if (input === "") {
-      setpasswordText(`Uhm, you wanna actually write your ${inputStep}, bud?`);
-    } else if (!correct) {
-      setpasswordText(`Wrong ${inputStep}!`);
-      setPasswordTextColor("red");
-      setShakeCount((prev) => prev + 1);
-    } else {
-      setTimerMessage(true);
-      setpasswordText(
-        `Correct! Please check your email (${userEmailMasked}) for a verification code and enter it.`,
-      );
-      submitButtonText = "Start again";
-      if (inputStep === "code") {
-        setTimerMessage(false);
-        if (openSetting === "delete") {
-          setpasswordText("Are you sure you want to delete your account?");
-        } else {
-          setpasswordText(`Correct! Please choose your new ${openSetting}.`);
-        }
-      }
-      if (inputStep === "newValue" || inputStep === "accountDeleted") {
-        setHideInput(true);
-        setButtonUpdate(true);
-        if (inputStep === "newValue") {
-          if (newValue !== "") {
-            setpasswordText(`And ye ${openSetting} has been changed.`);
-          }
-          if (inputStep === "accountDeleted") {
-            setpasswordText("Your account has been deleted");
-          }
-        }
-      }
-    }
-  }
+
+    return () => clearInterval(timer);
+  }, [timerMessage]);
 
   let [codeExpiredIndicator, setCodeExpiredIndicator] = useState(false);
 
@@ -248,106 +208,248 @@ function SmallSettingsCard({
     }
   }, [codeExpiredIndicator]);
 
-  async function theUpdater(oldValueInput) {
-    let changedValue;
-    if (openSetting === "password") {
-      changedValue = "newPassword";
-    }
-    if (openSetting === "username") {
-      changedValue = "newUsername";
-    }
-    if (openSetting === "email") {
-      changedValue = "newEmail";
+  async function theUpdater() {
+    function restart(text) {
+      setInputStep("password");
+      setOldPassword("");
+      setCode("");
+      setNewValue("");
+      setTimerMessage(false);
+      setPasswordTextColor("red");
+      setpasswordText(text);
     }
 
-    if (inputStep === "password") {
-      setCodeExpiredIndicator(false);
-      const data = await update({ oldPassword }, "PATCH", "user");
-
-      if (data.codeSent === true) {
-        setCodeExpiredIndicator(false);
-        setInputStep("code");
-        setTimeout(() => {
-          setCheckExpiery(true);
-        }, 600000);
-        if (checkExpiery && !data.codeVerified) {
-          setCodeExpiredIndicator(true);
-        }
-      }
-      message(data.codeSent, send, data);
+    function success(text) {
+      setHideInput(true);
+      setButtonUpdate(true);
+      setTimerMessage(false);
+      setPasswordTextColor("black");
+      setOldPassword("");
+      setCode("");
+      setNewValue("");
+      setpasswordText(text);
     }
-    if (inputStep === "code") {
-      const data = await update(
-        {
-          oldPassword,
-          codeEntered: true,
-          emailCodeInput: code,
-        },
-        "PATCH",
-        "user",
-      );
-      if (data.expired) {
-        setInputStep("password");
-        setCode("");
-        setpasswordText("The code has expired. Please start again.");
+
+    function handleError(data) {
+      if (
+        data.expired ||
+        data.sessionError ||
+        data.authRequired ||
+        data.maxAttempts === true
+      ) {
+        restart(
+          "Your authorization has expired or been cancelled. Please start again.",
+        );
+        return true;
       }
+
+      if (data.loggedIn === false) {
+        restart("Please log in again.");
+        return true;
+      }
+
+      if (data.rateLimited) {
+        setpasswordText("Too many requests. Please try again later.");
+        return true;
+      }
+
+      if (data.emailError) {
+        setpasswordText("The verification email could not be sent.");
+        return true;
+      }
+
       if (data.incorrectCode) {
-        if (data.attempts >= data.maxAttempts) {
-          setInputStep("password");
-          setCode("");
-          setpasswordText(
-            "Too many attempts. Please start from the beginning by entering your current password.",
-          );
-        } else {
-          setpasswordText(
-            `Wrong code! Attempt (${data.attempts}/${data.maxAttempts})`,
-          );
-        }
-      } else {
-        message(data.codeVerified, send, data);
-        if (data.codeVerified === true) {
-          if (openSetting === "delete") {
-            setInputStep("delete");
-          } else {
-            setInputStep("newValue");
-          }
-        }
+        setPasswordTextColor("red");
+        setpasswordText(
+          `Wrong code! Attempt (${data.attempts}/${data.maxAttempts})`,
+        );
+        return true;
       }
+
+      if (data.currentValue) {
+        setpasswordText(`That's already your ${openSetting}`);
+        return true;
+      }
+
+      if (data.usernameExists) {
+        setpasswordText("That username is already in use.");
+        return true;
+      }
+
+      if (data.emailExists) {
+        setpasswordText("That email address is already in use.");
+        return true;
+      }
+
+      if (data.wrongCharacters) {
+        setpasswordText(`Please enter a valid ${openSetting}.`);
+        return true;
+      }
+
+      if (data.invalidPassword) {
+        setpasswordText("Your password must contain 8–128 characters.");
+        return true;
+      }
+
+      return false;
     }
-    if (inputStep === "newValue") {
-      if (newValue === "") {
-        setpasswordText(`Ya gotta write somethin' in there, dude`);
-      } else {
+
+    try {
+      setPasswordTextColor("black");
+
+      if (inputStep === "password") {
         const data = await update(
           {
-            [changedValue]: newValue,
+            oldPassword,
+            purpose: openSetting,
           },
           "PATCH",
           "user",
         );
 
-        if (data.currentValue) {
-          setpasswordText(`That's already your ${openSetting}`);
+        if (handleError(data)) return;
+
+        if (data.codeSent === true) {
+          setOldPassword("");
+          setCode("");
+          setInputStep("code");
+
+          setpasswordText(
+            "Correct! Please check your email for a verification code.",
+          );
+
+          setExpiredCodeTime(Math.ceil((data.expiresAt - Date.now()) / 60000));
+
+          setCodeExpiredIndicator(false);
+          setTimerMessage(true);
         } else {
-          setpasswordText(`And ye ${openSetting} has been changed.`);
-          document.getElementsByClassName(
-            "passwordCheckInput",
-          )[0].style.visibility = "hidden";
-          setButtonUpdate(true);
+          setPasswordTextColor("red");
+          setShakeCount((prev) => prev + 1);
+          setpasswordText(
+            data.incorrectPassword
+              ? "Wrong password!"
+              : "Something went wrong.",
+          );
+        }
+
+        return;
+      }
+
+      if (inputStep === "code") {
+        const data = await update(
+          {
+            purpose: openSetting,
+            codeEntered: true,
+            emailCodeInput: code,
+          },
+          "PATCH",
+          "user",
+        );
+
+        if (handleError(data)) return;
+
+        if (data.codeVerified === true) {
+          setTimerMessage(false);
+          setCode("");
+
+          if (openSetting === "delete") {
+            setInputStep("delete");
+
+            setpasswordText("Are you sure you want to delete your account?");
+          } else {
+            setInputStep("newValue");
+
+            setpasswordText(`Correct! Please choose your new ${openSetting}.`);
+          }
+        } else {
+          setpasswordText("Something went wrong.");
+        }
+
+        return;
+      }
+
+      if (inputStep === "newValue") {
+        if (newValue === "") {
+          setpasswordText("Ya gotta write somethin' in there, dude");
+          return;
+        }
+
+        const changedValues = {
+          username: "newUsername",
+          email: "newEmail",
+          password: "newPassword",
+        };
+
+        const data = await update(
+          {
+            purpose: openSetting,
+            [changedValues[openSetting]]: newValue,
+          },
+          "PATCH",
+          "user",
+        );
+
+        if (handleError(data)) return;
+
+        if (data.newEmailCodeSent === true) {
+          setCode("");
+          setInputStep("newEmailCode");
+
+          setpasswordText(
+            "Please check your new email address for a verification code.",
+          );
+
+          setExpiredCodeTime(Math.ceil((data.expiresAt - Date.now()) / 60000));
+
+          setTimerMessage(true);
+          return;
+        }
+
+        if (data.valueUpdated === true) {
+          success(`Your ${openSetting} has been changed.`);
+        } else {
+          setpasswordText("Something went wrong.");
+        }
+
+        return;
+      }
+
+      if (inputStep === "newEmailCode") {
+        const data = await update(
+          {
+            purpose: "email",
+            newEmailCode: code,
+          },
+          "PATCH",
+          "user",
+        );
+
+        if (handleError(data)) return;
+
+        if (data.valueUpdated === true) {
+          success("Your email has been changed.");
+        } else {
+          setpasswordText("Something went wrong.");
+        }
+
+        return;
+      }
+
+      if (inputStep === "delete") {
+        const data = await update({ deleteAccount: true }, "DELETE", "delete");
+
+        if (handleError(data)) return;
+
+        if (data.accountDeleted === true) {
+          setInputStep("accountDeleted");
+          success("Your account has been deleted");
+        } else {
+          setpasswordText("Something went wrong.");
         }
       }
-    }
-    if (inputStep === "delete") {
-      const data = await update({ deleteAccount: true }, "DELETE", "delete");
-      if (data.accountDeleted) {
-        setInputStep("accountDeleted");
-        setHideInput(true);
-        setButtonUpdate(true);
-        setpasswordText("Your account has been deleted");
-      }
-      if (data.accountDeleted === false) {
-        setpasswordText("Something went wrong. Please try again later.");
-      }
+    } catch (error) {
+      console.error("Account operation failed:", error);
+      setpasswordText("Something went wrong. Please try again.");
     }
   }
 
@@ -356,6 +458,7 @@ function SmallSettingsCard({
 
   if (openSetting === "delete") {
     smallSettingsTitle = "Delete your account";
+
     if (inputStep === "delete") {
       submitButtonText = "Yes";
     }
@@ -367,16 +470,16 @@ function SmallSettingsCard({
         key={shakeCount}
         className={`passwordText ${passwordTextColor === "red" ? "error" : ""}`}>
         {passwordText}
-        {inputStep === "code" &&
+        {(inputStep === "code" || inputStep === "newEmailCode") &&
           timerMessage &&
           !codeExpiredIndicator &&
-          `The code expires in ${expiredCodeTime} minute`}
-        {inputStep === "code" &&
+          ` The code expires in ${expiredCodeTime} minute`}
+        {(inputStep === "code" || inputStep === "newEmailCode") &&
           timerMessage &&
           expiredCodeTime > 1 &&
           !codeExpiredIndicator &&
           `s`}
-        {inputStep === "code" &&
+        {(inputStep === "code" || inputStep === "newEmailCode") &&
           expiredCodeTime > 0 &&
           !codeExpiredIndicator &&
           "."}
@@ -420,25 +523,21 @@ function SettingsCard() {
 
   async function submitSettings(event) {
     event.preventDefault();
-    const response = await fetch("http://localhost:3001/api/settings", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+
+    await update(
+      {
         chosenSound,
         breakLong,
-      }),
-    });
+      },
+      "POST",
+      "settings",
+    );
   }
+
   const [settings, setSettings] = useState(null);
 
   async function userSettings() {
-    const response = await fetch("http://localhost:3001/api/settings", {
-      credentials: "include",
-    });
-    const data = await response.json();
+    const data = await update(null, "GET", "settings");
 
     setSettings(data);
   }
@@ -463,20 +562,17 @@ function SettingsCard() {
 
   let settingsCard;
 
-  function clickChecker(setting) {
-    function inputReset() {
+  async function clickChecker(setting) {
+    try {
+      const data = await update({ cancelAuth: true }, "PATCH", "user");
+
+      if (!data.authCancelled) return;
+
       setOldPassword("");
-    }
-    if (openSetting === setting) {
-      setOpenSetting(null);
-      inputReset();
-      async function reset() {
-        const data = await update({ cancelAuth: true }, "PATCH", "user");
-      }
-      reset();
-    } else {
-      setOpenSetting(setting);
-      inputReset();
+
+      setOpenSetting(openSetting === setting ? null : setting);
+    } catch (error) {
+      console.error("Could not reset authentication:", error);
     }
   }
 
@@ -507,13 +603,13 @@ function SettingsCard() {
         </button>
 
         {openSetting === "username" && (
-          <SmallSettingsCard {...accountSettingsProps} />
+          <SmallSettingsCard key={openSetting} {...accountSettingsProps} />
         )}
 
         <button onClick={() => clickChecker("email")}>Change email</button>
 
         {openSetting === "email" && (
-          <SmallSettingsCard {...accountSettingsProps} />
+          <SmallSettingsCard key={openSetting} {...accountSettingsProps} />
         )}
 
         <button onClick={() => clickChecker("password")}>
@@ -521,7 +617,7 @@ function SettingsCard() {
         </button>
 
         {openSetting === "password" && (
-          <SmallSettingsCard {...accountSettingsProps} />
+          <SmallSettingsCard key={openSetting} {...accountSettingsProps} />
         )}
 
         <button
@@ -531,7 +627,7 @@ function SettingsCard() {
         </button>
 
         {openSetting === "delete" && (
-          <SmallSettingsCard {...accountSettingsProps} />
+          <SmallSettingsCard key={openSetting} {...accountSettingsProps} />
         )}
       </>
     );
