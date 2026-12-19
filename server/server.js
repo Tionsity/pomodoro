@@ -7,6 +7,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import { Resend } from "resend";
 import { randomInt } from "crypto";
+import { createContactRouter } from "./contact.js";
 import {
   apiLimiter,
   loginLimiter,
@@ -105,7 +106,12 @@ async function sendEmail(email, code) {
 
 const allowedOrigins = isProduction
   ? ["https://tionsity.dev", "https://www.tionsity.dev"]
-  : ["http://localhost:5173", "http://127.0.0.1:5173"];
+  : [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://localhost:4200",
+      "http://127.0.0.1:4200",
+    ];
 
 app.use(
   cors({
@@ -134,6 +140,8 @@ app.use("/api", (req, res, next) => {
 });
 
 app.use(express.json({ limit: "50kb" }));
+
+app.use("/api/contact", createContactRouter(resend));
 
 app.use(express.json());
 
